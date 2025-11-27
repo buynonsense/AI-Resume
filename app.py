@@ -1,0 +1,359 @@
+import streamlit as st
+import json
+import os
+import base64
+from PIL import Image
+from io import BytesIO
+from resume_generator import ResumeGenerator
+from streamlit_cropper import st_cropper
+
+# 设置页面配置
+st.set_page_config(
+    page_title="AitoResume - 智能简历生成器",
+    page_icon="📄",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# 初始化Session State
+if 'config' not in st.session_state:
+    st.session_state.config = {
+        'provider': 'openai',
+        'api_key': '',
+        'model': '',
+        'api_base': ''
+    }
+
+if 'profile' not in st.session_state:
+    st.session_state.profile = {
+        'name': '',
+        'phone': '',
+        'email': '',
+        'birthday': '',
+        'edu_level': '',
+        'education': '',
+        'certificates': '',
+        'skills': '',
+        'github': '',
+        'blog': ''
+    }
+
+if 'projects' not in st.session_state:
+    st.session_state.projects = []
+
+if 'photo_data' not in st.session_state:
+    st.session_state.photo_data = None
+
+
+
+# 侧边栏导航
+st.sidebar.title("🚀 AitoResume")
+
+
+
+st.sidebar.markdown("---")
+page = st.sidebar.radio("导航", ["1. 模型配置", "2. 个人信息", "3. 项目经验", "4. 求职目标 & 生成"])
+
+# 样式注入
+st.markdown("""
+<style>
+    /* 全局背景和文字颜色 */
+    .stApp {
+        background-color: #f0f2f5; /* Light background */
+        color: #31333F; /* Dark text */
+    }
+    
+    /* 强制更改 Streamlit 原生组件的文字颜色 */
+    .stMarkdown, .stText, p, label {
+        color: #31333F !important;
+    }
+
+    .main-header {
+        color: #154c79;
+        font-family: 'Microsoft YaHei', sans-serif;
+    }
+    
+    /* 按钮样式 */
+    .stButton>button {
+        background-color: #154c79;
+        color: #ffffff;
+        border-radius: 8px;
+        border: none;
+    }
+    .stButton>button:hover {
+        background-color: #103a5e;
+        border-color: #103a5e;
+    }
+    
+    /* 输入框样式适配 */
+    div[data-testid*="stTextInput"] > div > div > input,
+    div[data-testid*="stTextArea"] > div > textarea,
+    div[data-testid*="stSelectbox"] > div > div > div[data-baseweb="select"] {
+        border: 1px solid #d1d5db;
+        border-radius: 5px;
+        background-color: #f9fafb;
+        color: #31333F; 
+        padding: 0.75rem 1rem;
+        transition: all 0.2s ease-in-out;
+    }
+
+    /* 焦点样式 */
+    div[data-testid*="stTextInput"] > div > div > input:focus,
+    div[data-testid*="stTextArea"] > div > textarea:focus,
+    div[data-testid*="stSelectbox"] > div > div > div[data-baseweb="select"]:focus-within {
+        border-color: #06b6d4; 
+        box-shadow: 0 0 0 1px #06b6d4;
+    }
+
+    /* 占位符颜色 */
+    ::placeholder {
+        color: #94a3b8;
+        opacity: 1;
+    }
+    
+    /* Expander 样式调整 */
+    .streamlit-expanderHeader {
+        background-color: #ffffff;
+        color: #31333F;
+    }
+    
+    .streamlit-expanderContent {
+        background-color: #f0f2f5;
+        color: #31333F;
+    }
+
+</style>
+""", unsafe_allow_html=True)
+
+# 保存配置到本地文件的简单实现
+CONFIG_FILE = 'aito_config.json'
+
+def load_local_config():
+    if os.path.exists(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+                st.session_state.config.update(data.get('config', {}))
+                st.session_state.profile.update(data.get('profile', {}))
+                st.session_state.projects = data.get('projects', [])
+        except Exception as e:
+            st.error(f"加载配置失败: {e}")
+
+def save_local_config():
+    data = {
+        'config': st.session_state.config,
+        'profile': st.session_state.profile,
+        'projects': st.session_state.projects
+    }
+    try:
+        with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        st.toast("配置已保存！", icon="💾")
+    except Exception as e:
+        st.error(f"保存配置失败: {e}")
+
+# 加载一次配置
+if 'loaded' not in st.session_state:
+    load_local_config()
+    st.session_state.loaded = True
+
+# --- 页面逻辑 ---
+
+if page == "1. 模型配置":
+    st.title("⚙️ 模型配置")
+    st.markdown("配置您的AI助手，建议使用 GPT-5 或同等水平模型。")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        provider = st.selectbox("AI 提供商", ["openai", "ollama"], 
+                              index=0 if st.session_state.config['provider'] == 'openai' else 1)
+        st.session_state.config['provider'] = provider
+        
+        model = st.text_input("模型名称", value=st.session_state.config['model'], placeholder="例如: gpt-5")
+        st.session_state.config['model'] = model
+
+    with col2:
+        if provider == 'openai':
+            api_key = st.text_input("API Key", value=st.session_state.config['api_key'], type="password")
+            st.session_state.config['api_key'] = api_key
+            
+            api_base = st.text_input("API Base URL", value=st.session_state.config['api_base'], placeholder="https://api.openai.com/v1")
+            st.session_state.config['api_base'] = api_base
+    
+    if st.button("保存配置"):
+        save_local_config()
+
+elif page == "2. 个人信息":
+    st.title("👤 个人信息")
+    
+    col1, col2 = st.columns([1, 2])
+    
+    with col1:
+        st.markdown("### 照片上传")
+        uploaded_file = st.file_uploader("选择照片", type=['jpg', 'png', 'jpeg'])
+        
+        if uploaded_file:
+            # 简单的裁剪逻辑 - 使用 streamlit-cropper
+            st.write("调整照片 (裁剪框可拖动)")
+            image = Image.open(uploaded_file)
+            # 裁剪比例 3:4
+            cropped_img = st_cropper(image, aspect_ratio=(3, 4), box_color='#06b6d4', key="cropper")
+            
+            if cropped_img:
+                st.image(cropped_img, caption="预览结果", width=150)
+                # Convert to base64 for backend
+                buffered = BytesIO()
+                cropped_img.save(buffered, format="JPEG")
+                img_str = base64.b64encode(buffered.getvalue()).decode()
+                st.session_state.photo_data = f"data:image/jpeg;base64,{img_str}"
+
+    with col2:
+        st.session_state.profile['name'] = st.text_input("姓名", st.session_state.profile['name'])
+        
+        c1, c2 = st.columns(2)
+        with c1:
+            st.session_state.profile['phone'] = st.text_input("电话", st.session_state.profile['phone'])
+            st.session_state.profile['birthday'] = st.text_input("出生日期", st.session_state.profile['birthday'], placeholder="YYYY-MM")
+        with c2:
+            st.session_state.profile['email'] = st.text_input("邮箱", st.session_state.profile['email'])
+            st.session_state.profile['edu_level'] = st.text_input("最高学历", st.session_state.profile['edu_level'])
+
+        st.markdown("### 详细信息")
+        st.session_state.profile['education'] = st.text_area("教育经历", st.session_state.profile['education'], 
+            placeholder="例如：\n北京大学 计算机科学 硕士 2020-2023\nAI会自动解析。" 
+        )
+            
+        st.session_state.profile['certificates'] = st.text_area("证书与奖项", st.session_state.profile['certificates'], 
+            placeholder="例如：\n英语六级 2021年 550分\nPMP证书 2022年")
+            
+        st.session_state.profile['skills'] = st.text_area("技术栈 (手动补充)", st.session_state.profile['skills'], 
+            placeholder="Java, Python, Vue.js...")
+            
+        c3, c4 = st.columns(2)
+        with c3:
+            st.session_state.profile['github'] = st.text_input("GitHub URL", st.session_state.profile['github'])
+        with c4:
+            st.session_state.profile['blog'] = st.text_input("个人博客 URL", st.session_state.profile['blog'])
+
+    if st.button("保存个人信息"):
+        save_local_config()
+
+elif page == "3. 项目经验":
+    st.title("💼 项目经验")
+    
+    # 添加新项目
+    with st.expander("➕ 添加新项目", expanded=True):
+        col_new1, col_new2 = st.columns([3, 1])
+        new_name = col_new1.text_input("项目名称", key="new_proj_name")
+        new_time = col_new2.text_input("时间段", key="new_proj_time")
+        new_link = st.text_input("项目链接 (可选)", key="new_proj_link", placeholder="例如: https://github.com/username/project")
+        new_desc = st.text_area("项目描述", key="new_proj_desc", placeholder="描述项目的背景、职责和成果...")
+        
+        if st.button("添加项目"):
+            if new_name:
+                st.session_state.projects.append({
+                    'name': new_name,
+                    'time': new_time,
+                    'url': new_link,
+                    'description': new_desc
+                })
+                save_local_config()
+                st.success("项目已添加")
+                st.rerun() # Refresh to show in list below
+
+    st.markdown("### 已添加项目")
+    if not st.session_state.projects:
+        st.info("暂无项目，请在上方添加。")
+    
+    for i, proj in enumerate(st.session_state.projects):
+        with st.container():
+            st.markdown(f"#### {i+1}. {proj['name']}")
+            col_list1, col_list2 = st.columns([5, 1])
+            col_list1.caption(f"🕒 {proj['time']}")
+            if proj.get('url'):
+                col_list1.caption(f"🔗 {proj['url']}")
+            col_list1.text(proj['description'])
+            if col_list2.button("删除", key=f"del_{i}"):
+                st.session_state.projects.pop(i)
+                save_local_config()
+                st.rerun()
+            st.divider()
+
+elif page == "4. 求职目标 & 生成":
+    st.title("🎯 求职目标 & 生成")
+    
+    jd = st.text_area("目标岗位描述 (JD) - [可选]", height=300, 
+        placeholder="请直接粘贴JD全文。如果不填，将生成通用简历。" 
+    )
+    
+    if st.button("✨ 立即生成简历", type="primary"):
+        if not st.session_state.config['model']:
+            st.error("请先在'模型配置'中填写模型名称！")
+            st.stop()
+            
+        with st.spinner("AI正在思考中... 解析数据 -> 分析岗位 -> 撰写文案..."):
+            try:
+                # 构造数据对象
+                personal_info = {
+                    'name': st.session_state.profile['name'],
+                    'phone': st.session_state.profile['phone'],
+                    'email': st.session_state.profile['email'],
+                    'birthday': st.session_state.profile['birthday'],
+                    'education_level': st.session_state.profile['edu_level'],
+                    'education': st.session_state.profile['education'],
+                    'certificates': st.session_state.profile['certificates'],
+                    'manual_skills': st.session_state.profile['skills'],
+                    'projects': [
+                        {
+                            'name': p['name'], 
+                            'time_period': p['time'], 
+                            'url': p.get('url', ''), 
+                            'description': p['description']
+                        }
+                        for p in st.session_state.projects
+                    ],
+                    'github_url': st.session_state.profile['github'],
+                    'blog_url': st.session_state.profile['blog'],
+                    'profiles': []
+                }
+                
+                ai_config = {
+                    'provider': st.session_state.config['provider'],
+                    'model': st.session_state.config['model'],
+                    'api_key': st.session_state.config['api_key'],
+                    'api_base': st.session_state.config['api_base']
+                }
+                
+                # 初始化生成器
+                # 注意：Streamlit中路径可能需要绝对路径，但我们在同一目录下运行，相对路径应没问题
+                # 输出目录设为 static_output 以便下载
+                output_dir = os.path.join(os.getcwd(), "generated_resumes")
+                generator = ResumeGenerator(personal_info, ai_config, output_dir=output_dir)
+                
+                # 生成简历
+                # Photo data handled as base64 string
+                file_path = generator.create_resume(jd, uploaded_photo=st.session_state.photo_data)
+                
+                st.success(f"简历生成成功！")
+                
+                # 提供下载按钮
+                with open(file_path, "rb") as f:
+                    btn = st.download_button(
+                        label="📥 下载 HTML 简历",
+                        data=f,
+                        file_name=os.path.basename(file_path),
+                        mime="text/html"
+                    )
+                    
+                st.markdown(f"**文件路径**: `{file_path}`")
+                st.balloons()
+                
+            except Exception as e:
+                st.error(f"生成失败: {str(e)}")
+                import traceback
+                st.code(traceback.format_exc())
+
+# Footer
+st.markdown("---")
+st.caption("© 2025 AitoResume Streamlit Edition")

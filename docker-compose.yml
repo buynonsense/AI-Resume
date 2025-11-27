@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  aito-resume:
+    build: .
+    container_name: aito-resume-app
+    ports:
+      - "8501:8501"
+    volumes:
+      # 将当前目录挂载到容器内的 /app
+      # 这样做的目的是：
+      # 1. 您的 aito_config.json 配置会被保存到本机，不会因容器重启丢失
+      # 2. 生成的简历 (generated_resumes) 也可以直接在本机查看
+      # 3. 修改代码后，Streamlit 可以热重载
+      - .:/app
+    environment:
+      - TZ=Asia/Shanghai
+    restart: unless-stopped

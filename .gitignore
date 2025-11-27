@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+virtualenv/
+venv/
+.venv/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Operating System files
+.DS_Store
+thumbs.db
+
+# Streamlit specific
+.streamlit/
+
+# Project specific output and config
+output/
+generated_resumes/
+aito_config.json
+
+# Local .env file for secrets
+.env
