@@ -264,6 +264,15 @@ elif page == "2. 个人信息":
             # 简单的裁剪逻辑 - 使用 streamlit-cropper
             st.write("调整照片 (裁剪框可拖动)")
             image = Image.open(uploaded_file)
+            
+            # 修复：限制图片最大宽度，防止大图撑破布局
+            # 简历照片不需要太高分辨率，400px宽度足够清晰且能适配侧边栏
+            max_width = 400
+            if image.width > max_width:
+                ratio = max_width / image.width
+                new_height = int(image.height * ratio)
+                image = image.resize((max_width, new_height))
+
             # 裁剪比例 3:4
             cropped_img = st_cropper(image, aspect_ratio=(3, 4), box_color='#06b6d4', key="cropper")
             
