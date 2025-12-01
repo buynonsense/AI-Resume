@@ -34,12 +34,16 @@ if 'profile' not in st.session_state:
         'education': '',
         'certificates': '',
         'skills': '',
+        'self_evaluation': '',
         'github': '',
         'blog': ''
     }
 
 if 'projects' not in st.session_state:
     st.session_state.projects = []
+
+if 'work_experiences' not in st.session_state:
+    st.session_state.work_experiences = []
 
 if 'photo_data' not in st.session_state:
     st.session_state.photo_data = None
@@ -52,7 +56,7 @@ st.sidebar.title("🚀 AitoResume")
 
 
 st.sidebar.markdown("---")
-page = st.sidebar.radio("导航", ["1. 模型配置", "2. 个人信息", "3. 项目经验", "4. 求职目标 & 生成"])
+page = st.sidebar.radio("导航", ["1. 模型配置", "2. 个人信息", "3. 工作经验", "4. 项目经验", "5. 求职目标 & 生成"])
 
 # 样式注入
 st.markdown("""
@@ -136,6 +140,7 @@ def load_local_config():
                 st.session_state.config.update(data.get('config', {}))
                 st.session_state.profile.update(data.get('profile', {}))
                 st.session_state.projects = data.get('projects', [])
+                st.session_state.work_experiences = data.get('work_experiences', [])
         except Exception as e:
             st.error(f"加载配置失败: {e}")
 
@@ -143,7 +148,8 @@ def save_local_config():
     data = {
         'config': st.session_state.config,
         'profile': st.session_state.profile,
-        'projects': st.session_state.projects
+        'projects': st.session_state.projects,
+        'work_experiences': st.session_state.work_experiences
     }
     try:
         with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
@@ -166,19 +172,19 @@ if page == "1. 模型配置":
     col1, col2 = st.columns(2)
     
     with col1:
-        provider = st.selectbox("AI 提供商", ["openai", "ollama"], 
+        provider = st.selectbox("AI 提供商 (必选)", ["openai", "ollama"], 
                               index=0 if st.session_state.config['provider'] == 'openai' else 1)
         st.session_state.config['provider'] = provider
         
-        model = st.text_input("模型名称", value=st.session_state.config['model'], placeholder="例如: gpt-5")
+        model = st.text_input("模型名称 (必填)", value=st.session_state.config['model'], placeholder="例如: gpt-5")
         st.session_state.config['model'] = model
 
     with col2:
         if provider == 'openai':
-            api_key = st.text_input("API Key", value=st.session_state.config['api_key'], type="password")
+            api_key = st.text_input("API Key (必填)", value=st.session_state.config['api_key'], type="password")
             st.session_state.config['api_key'] = api_key
             
-            api_base = st.text_input("API Base URL", value=st.session_state.config['api_base'], placeholder="https://api.openai.com/v1")
+            api_base = st.text_input("API Base URL (可选)", value=st.session_state.config['api_base'], placeholder="https://api.openai.com/v1")
             st.session_state.config['api_base'] = api_base
     
     if st.button("保存配置"):
@@ -190,7 +196,7 @@ elif page == "2. 个人信息":
     col1, col2 = st.columns([1, 2])
     
     with col1:
-        st.markdown("### 照片上传")
+        st.markdown("### 照片上传 (可选)")
         uploaded_file = st.file_uploader("选择照片", type=['jpg', 'png', 'jpeg'])
         
         if uploaded_file:
@@ -209,46 +215,87 @@ elif page == "2. 个人信息":
                 st.session_state.photo_data = f"data:image/jpeg;base64,{img_str}"
 
     with col2:
-        st.session_state.profile['name'] = st.text_input("姓名", st.session_state.profile['name'])
+        st.session_state.profile['name'] = st.text_input("姓名 (必填)", st.session_state.profile['name'])
         
         c1, c2 = st.columns(2)
         with c1:
-            st.session_state.profile['phone'] = st.text_input("电话", st.session_state.profile['phone'])
-            st.session_state.profile['birthday'] = st.text_input("出生日期", st.session_state.profile['birthday'], placeholder="YYYY-MM")
+            st.session_state.profile['phone'] = st.text_input("电话 (必填)", st.session_state.profile['phone'])
+            st.session_state.profile['birthday'] = st.text_input("出生日期 (必填)", st.session_state.profile['birthday'], placeholder="YYYY-MM")
         with c2:
-            st.session_state.profile['email'] = st.text_input("邮箱", st.session_state.profile['email'])
-            st.session_state.profile['edu_level'] = st.text_input("最高学历", st.session_state.profile['edu_level'])
+            st.session_state.profile['email'] = st.text_input("邮箱 (必填)", st.session_state.profile['email'])
+            st.session_state.profile['edu_level'] = st.text_input("最高学历 (必填)", st.session_state.profile['edu_level'])
 
         st.markdown("### 详细信息")
-        st.session_state.profile['education'] = st.text_area("教育经历", st.session_state.profile['education'], 
+        st.session_state.profile['education'] = st.text_area("教育经历 (必填)", st.session_state.profile['education'], 
             placeholder="例如：\n北京大学 计算机科学 硕士 2020-2023\nAI会自动解析。" 
         )
             
-        st.session_state.profile['certificates'] = st.text_area("证书与奖项", st.session_state.profile['certificates'], 
+        st.session_state.profile['certificates'] = st.text_area("证书与奖项 (可选)", st.session_state.profile['certificates'], 
             placeholder="例如：\n英语六级 2021年 550分\nPMP证书 2022年")
             
-        st.session_state.profile['skills'] = st.text_area("技术栈 (手动补充)", st.session_state.profile['skills'], 
+        st.session_state.profile['skills'] = st.text_area("技术栈 (可选 - 手动补充)", st.session_state.profile['skills'], 
             placeholder="Java, Python, Vue.js...")
+
+        st.session_state.profile['self_evaluation'] = st.text_area("自我评价 (可选)", st.session_state.profile['self_evaluation'], 
+            placeholder="如果不填，AI将根据您的经历自动生成。如果填写，AI将基于您的内容进行润色。")
             
         c3, c4 = st.columns(2)
         with c3:
-            st.session_state.profile['github'] = st.text_input("GitHub URL", st.session_state.profile['github'])
+            st.session_state.profile['github'] = st.text_input("GitHub URL (可选)", st.session_state.profile['github'])
         with c4:
-            st.session_state.profile['blog'] = st.text_input("个人博客 URL", st.session_state.profile['blog'])
+            st.session_state.profile['blog'] = st.text_input("个人博客 URL (可选)", st.session_state.profile['blog'])
 
     if st.button("保存个人信息"):
         save_local_config()
 
-elif page == "3. 项目经验":
+elif page == "3. 工作经验":
+    st.title("🏢 工作经验")
+    
+    # 添加新工作经历
+    with st.expander("➕ 添加新工作经历", expanded=True):
+        col_new1, col_new2 = st.columns([3, 1])
+        new_company = col_new1.text_input("公司名称 (必填)", key="new_work_company")
+        new_role = col_new2.text_input("职位 (必填)", key="new_work_role")
+        new_time = st.text_input("时间段 (必填)", key="new_work_time", placeholder="例如: 2021.06 - 至今")
+        new_desc = st.text_area("工作内容描述 (必填)", key="new_work_desc", placeholder="描述你的主要职责、成就和技术栈...")
+        
+        if st.button("添加工作经历"):
+            if new_company and new_role:
+                st.session_state.work_experiences.append({
+                    'company': new_company,
+                    'role': new_role,
+                    'time': new_time,
+                    'description': new_desc
+                })
+                save_local_config()
+                st.success("工作经历已添加")
+                st.rerun()
+
+    st.markdown("### 已添加工作经历")
+    if not st.session_state.work_experiences:
+        st.info("暂无工作经历，请在上方添加。")
+    
+    for i, work in enumerate(st.session_state.work_experiences):
+        with st.container():
+            st.markdown(f"#### {i+1}. {work['company']} - {work['role']}")
+            st.caption(f"🕒 {work['time']}")
+            st.text(work['description'])
+            if st.button("删除", key=f"del_work_{i}"):
+                st.session_state.work_experiences.pop(i)
+                save_local_config()
+                st.rerun()
+            st.divider()
+
+elif page == "4. 项目经验":
     st.title("💼 项目经验")
     
     # 添加新项目
     with st.expander("➕ 添加新项目", expanded=True):
         col_new1, col_new2 = st.columns([3, 1])
-        new_name = col_new1.text_input("项目名称", key="new_proj_name")
-        new_time = col_new2.text_input("时间段", key="new_proj_time")
+        new_name = col_new1.text_input("项目名称 (必填)", key="new_proj_name")
+        new_time = col_new2.text_input("时间段 (必填)", key="new_proj_time")
         new_link = st.text_input("项目链接 (可选)", key="new_proj_link", placeholder="例如: https://github.com/username/project")
-        new_desc = st.text_area("项目描述", key="new_proj_desc", placeholder="描述项目的背景、职责和成果...")
+        new_desc = st.text_area("项目描述 (必填)", key="new_proj_desc", placeholder="描述项目的背景、职责和成果...")
         
         if st.button("添加项目"):
             if new_name:
@@ -280,7 +327,7 @@ elif page == "3. 项目经验":
                 st.rerun()
             st.divider()
 
-elif page == "4. 求职目标 & 生成":
+elif page == "5. 求职目标 & 生成":
     st.title("🎯 求职目标 & 生成")
     
     jd = st.text_area("目标岗位描述 (JD) - [可选]", height=300, 
@@ -304,6 +351,16 @@ elif page == "4. 求职目标 & 生成":
                     'education': st.session_state.profile['education'],
                     'certificates': st.session_state.profile['certificates'],
                     'manual_skills': st.session_state.profile['skills'],
+                    'self_evaluation': st.session_state.profile['self_evaluation'],
+                    'work_experiences': [
+                        {
+                            'company': w['company'],
+                            'role': w['role'],
+                            'time_period': w['time'],
+                            'description': w['description']
+                        }
+                        for w in st.session_state.work_experiences
+                    ],
                     'projects': [
                         {
                             'name': p['name'], 

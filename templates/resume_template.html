@@ -406,6 +406,28 @@
                 <div class="job-target">{{ job_content.求职意向 }}</div>
             </header>
 
+            <!-- Work Experience Section -->
+            {% if work_experiences %}
+            <section class="section">
+                <div class="section-header">
+                    <div class="section-icon">🏢</div>
+                    <div class="section-title">工作经验</div>
+                </div>
+                
+                {% for work in work_experiences %}
+                <div class="project-card">
+                    <div class="project-header">
+                        <div class="project-name">{{ work.company }} - {{ work.role }}</div>
+                        <div class="project-time">{{ work.time_period }}</div>
+                    </div>
+                    <div class="project-desc">
+                        {{ work.description | safe }}
+                    </div>
+                </div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
             <!-- Projects Section -->
             <section class="section">
                 <div class="section-header">

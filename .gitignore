@@ -29,3 +29,5 @@ aito_config.json
 
 # Local .env file for secrets
 .env
+
+.docs/

@@ -238,6 +238,9 @@ class ResumeGenerator:
     def generate_job_specific_content(self, job_description):
         """使用AI生成与岗位相关的简历内容"""
         
+        # 获取用户输入的自我评价（如果有）
+        user_self_eval = self.personal_info.get('self_evaluation', '')
+        
         # 根据是否有岗位描述调整提示词
         if job_description and job_description.strip():
             prompt = f"""
@@ -246,6 +249,7 @@ class ResumeGenerator:
             ## 个人背景
             教育经历: {self.personal_info['education']}
             证书: {self.personal_info['certificates']}
+            用户提供的自我评价草稿: {user_self_eval}
             
             ## 目标岗位描述 (JD)
             {job_description}
@@ -255,7 +259,7 @@ class ResumeGenerator:
             "求职意向": "职位、工作地点、薪资范围 (根据JD推断，如无法推断则给出通用方向)",
             "主修课程": "课程1, 课程2, 课程3...", // 纯文本，逗号分隔，无HTML标签，单行
             "掌握技能": "<div class='skill-item'>技能1</div><div class='skill-item'>技能2</div>...", // HTML格式的技能标签
-            "自我评价": "<p>评价段落1</p><p>评价段落2</p>..." // HTML格式的自我评价，左对齐，无缩进
+            "自我评价": "<p>评价段落1</p><p>评价段落2</p>..." // HTML格式的自我评价，左对齐，无缩进。如果用户提供了自我评价草稿，请基于草稿进行润色和优化，使其更匹配岗位；如果未提供，则根据背景自动生成。
             }}
             """
         else:
@@ -266,13 +270,14 @@ class ResumeGenerator:
             ## 个人背景
             教育经历: {self.personal_info['education']}
             证书: {self.personal_info['certificates']}
+            用户提供的自我评价草稿: {user_self_eval}
             
             请直接输出以下JSON格式内容，不要包含Markdown代码块标记（如```json），不要有任何前言后语：
             {{
             "求职意向": "待定 / 通用方向",
             "主修课程": "课程1, 课程2, 课程3...", // 纯文本，逗号分隔，无HTML标签，单行
             "掌握技能": "<div class='skill-item'>技能1</div><div class='skill-item'>技能2</div>...", // HTML格式的技能标签
-            "自我评价": "<p>评价段落1</p><p>评价段落2</p>..." // HTML格式的自我评价，总结个人优势，专业自信，左对齐，无缩进
+            "自我评价": "<p>评价段落1</p><p>评价段落2</p>..." // HTML格式的自我评价，总结个人优势，专业自信，左对齐，无缩进。如果用户提供了自我评价草稿，请基于草稿进行润色；如果未提供，则根据背景自动生成。
             }}
             """
         
@@ -373,6 +378,80 @@ class ResumeGenerator:
             })
             
         return enhanced_projects
+
+    def enhance_work_experience(self, job_description):
+        """基于已有工作经验和岗位描述，增强工作经验部分"""
+        
+        works = self.personal_info.get('work_experiences', [])
+        enhanced_works = []
+        
+        for work in works:
+            # 根据是否有岗位描述调整提示词
+            if job_description and job_description.strip():
+                prompt = f"""
+                请你作为一位资深简历编辑，根据以下工作经历和目标岗位描述，直接提供优化后的工作内容描述（HTML格式），不要有任何多余的寒暄、解释或代码块标记。
+                
+                ## 原始工作经历
+                公司: {work['company']}
+                职位: {work['role']}
+                时间: {work['time_period']}
+                描述: {work['description']}
+                
+                ## 目标岗位
+                {job_description}
+                
+                请直接输出HTML格式的优化后的工作内容描述，不要包含Markdown代码块标记（如```html），不要有任何前言后语：
+                1. 公司、职位和时间已在简历其他部分显示，请勿在描述中重复。
+                2. **核心原则**：极端精简，干货满满。只写主要职责、业绩和技术栈。
+                3. **风格要求**：使用简练的“动词+名词”结构。
+                4. **格式强制**：必须使用无序列表 `<ul><li>` 格式，每点内容控制在一行内。
+                5. 字数控制在100-200字之间。
+                6. 不要使用任何缩进样式，保持左对齐。
+                """
+            else:
+                # 没有岗位描述时，生成通用的工作描述优化
+                prompt = f"""
+                请你作为一位资深简历编辑，根据以下工作经历，直接提供润色和优化后的工作内容描述（HTML格式），不要有任何多余的寒暄、解释或代码块标记。
+                
+                ## 原始工作经历
+                公司: {work['company']}
+                职位: {work['role']}
+                时间: {work['time_period']}
+                描述: {work['description']}
+                
+                请直接输出HTML格式的优化后的工作内容描述，不要包含Markdown代码块标记（如```html），不要有任何前言后语：
+                1. 公司、职位和时间已在简历其他部分显示，请勿在描述中重复。
+                2. **核心原则**：极端精简，干货满满。只写主要职责、业绩和技术栈。
+                3. **风格要求**：使用简练的“动词+名词”结构。
+                4. **格式强制**：必须使用无序列表 `<ul><li>` 格式，每点内容控制在一行内。
+                5. 字数控制在100-200字之间。
+                6. 不要使用任何缩进样式，保持左对齐。
+                """
+            
+            messages = [
+                {"role": "system", "content": "你是一位资深简历编辑，擅长用简洁有力的语言描述工作经历。你的任务是直接、简洁地输出所需HTML内容，绝不包含任何前言、后语或Markdown代码块标记。"},
+                {"role": "user", "content": prompt}
+            ]
+            
+            response = self.call_ai_api(messages, temperature=0.7)
+            
+            content = response['choices'][0]['message']['content'].strip()
+            # 清理可能的标记
+            content = re.sub(r'^```html\s*', '', content)
+            content = re.sub(r'\s*```$', '', content)
+            
+            # 确保描述内容有HTML标签，如果没有，添加<p>标签
+            if not content.strip().startswith("<"):
+                content = f"<p>{content}</p>"
+            
+            enhanced_works.append({
+                'company': work['company'],
+                'role': work['role'],
+                'time_period': work['time_period'],
+                'description': content
+            })
+            
+        return enhanced_works
     
     def process_photo(self, photo_data):
         """处理照片数据（可以是文件路径或base64数据）"""
@@ -425,6 +504,10 @@ class ResumeGenerator:
         # 增强项目经验
         print("正在优化项目经验...")
         enhanced_projects = self.enhance_project_experience(job_description)
+
+        # 增强工作经验
+        print("正在优化工作经验...")
+        enhanced_works = self.enhance_work_experience(job_description)
 
         # 处理手动置顶技能（如果有）并将其置于AI生成技能之前
         def _format_manual_skills(manual_skills):
@@ -488,6 +571,13 @@ class ResumeGenerator:
             content = re.sub(r'text-indent:\s*2em;', '', content)
             content = re.sub(r'class=["\']indent["\']', '', content)
             project['description'] = content
+
+        # 修改工作经验中的缩进
+        for work in enhanced_works:
+            content = work['description']
+            content = re.sub(r'text-indent:\s*2em;', '', content)
+            content = re.sub(r'class=["\']indent["\']', '', content)
+            work['description'] = content
         
         # 设置输出文件名
         if not output_basename:
@@ -510,6 +600,7 @@ class ResumeGenerator:
             personal=self.personal_info,
             job_content=job_specific_content,
             projects=enhanced_projects,
+            work_experiences=enhanced_works,
             photo_path=photo_path
         )
         
