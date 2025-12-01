@@ -321,25 +321,34 @@ elif page == "2. 个人信息":
 elif page == "3. 工作经验":
     st.title("🏢 工作经验")
     
+    # 定义回调函数
+    def add_work_exp_callback():
+        if st.session_state.new_work_company and st.session_state.new_work_role:
+            st.session_state.work_experiences.append({
+                'company': st.session_state.new_work_company,
+                'role': st.session_state.new_work_role,
+                'time': st.session_state.new_work_time,
+                'description': st.session_state.new_work_desc
+            })
+            save_local_config()
+            
+            # 清空输入框
+            st.session_state.new_work_company = ""
+            st.session_state.new_work_role = ""
+            st.session_state.new_work_time = ""
+            st.session_state.new_work_desc = ""
+            
+            st.toast("工作经历已添加！", icon="✅")
+
     # 添加新工作经历
     with st.expander("➕ 添加新工作经历", expanded=True):
         col_new1, col_new2 = st.columns([3, 1])
-        new_company = col_new1.text_input("公司名称 (必填)", key="new_work_company")
-        new_role = col_new2.text_input("职位 (必填)", key="new_work_role")
-        new_time = st.text_input("时间段 (必填)", key="new_work_time", placeholder="例如: 2021.06 - 至今")
-        new_desc = st.text_area("工作内容描述 (必填)", key="new_work_desc", placeholder="描述你的主要职责、成就和技术栈...")
+        st.text_input("公司名称 (必填)", key="new_work_company")
+        st.text_input("职位 (必填)", key="new_work_role")
+        st.text_input("时间段 (必填)", key="new_work_time", placeholder="例如: 2021.06 - 至今")
+        st.text_area("工作内容描述 (必填)", key="new_work_desc", placeholder="描述你的主要职责、成就和技术栈...")
         
-        if st.button("添加工作经历"):
-            if new_company and new_role:
-                st.session_state.work_experiences.append({
-                    'company': new_company,
-                    'role': new_role,
-                    'time': new_time,
-                    'description': new_desc
-                })
-                save_local_config()
-                st.success("工作经历已添加")
-                st.rerun()
+        st.button("添加工作经历", on_click=add_work_exp_callback)
 
     st.markdown("### 已添加工作经历")
     if not st.session_state.work_experiences:
@@ -359,25 +368,34 @@ elif page == "3. 工作经验":
 elif page == "4. 项目经验":
     st.title("💼 项目经验")
     
+    # 定义回调函数
+    def add_project_callback():
+        if st.session_state.new_proj_name:
+            st.session_state.projects.append({
+                'name': st.session_state.new_proj_name,
+                'time': st.session_state.new_proj_time,
+                'url': st.session_state.new_proj_link,
+                'description': st.session_state.new_proj_desc
+            })
+            save_local_config()
+            
+            # 清空输入框
+            st.session_state.new_proj_name = ""
+            st.session_state.new_proj_time = ""
+            st.session_state.new_proj_link = ""
+            st.session_state.new_proj_desc = ""
+            
+            st.toast("项目已添加！", icon="✅")
+
     # 添加新项目
     with st.expander("➕ 添加新项目", expanded=True):
         col_new1, col_new2 = st.columns([3, 1])
-        new_name = col_new1.text_input("项目名称 (必填)", key="new_proj_name")
-        new_time = col_new2.text_input("时间段 (必填)", key="new_proj_time")
-        new_link = st.text_input("项目链接 (可选)", key="new_proj_link", placeholder="例如: https://github.com/username/project")
-        new_desc = st.text_area("项目描述 (必填)", key="new_proj_desc", placeholder="描述项目的背景、职责和成果...")
+        st.text_input("项目名称 (必填)", key="new_proj_name")
+        st.text_input("时间段 (必填)", key="new_proj_time")
+        st.text_input("项目链接 (可选)", key="new_proj_link", placeholder="例如: https://github.com/username/project")
+        st.text_area("项目描述 (必填)", key="new_proj_desc", placeholder="描述项目的背景、职责和成果...")
         
-        if st.button("添加项目"):
-            if new_name:
-                st.session_state.projects.append({
-                    'name': new_name,
-                    'time': new_time,
-                    'url': new_link,
-                    'description': new_desc
-                })
-                save_local_config()
-                st.success("项目已添加")
-                st.rerun() # Refresh to show in list below
+        st.button("添加项目", on_click=add_project_callback)
 
     st.markdown("### 已添加项目")
     if not st.session_state.projects:
