@@ -128,6 +128,14 @@ st.markdown("""
         color: #31333F; /* Dark text */
     }
     
+    /* 顶部导航栏亚克力透明效果 */
+    header[data-testid="stHeader"] {
+        background: rgba(255, 255, 255, 0.3) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
     /* 强制更改 Streamlit 原生组件的文字颜色 */
     .stMarkdown, .stText, p, label {
         color: #31333F !important;
