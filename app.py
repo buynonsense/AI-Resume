@@ -53,7 +53,68 @@ if 'photo_data' not in st.session_state:
 # 侧边栏导航
 st.sidebar.title("🚀 AitoResume")
 
+# 模板选择
+st.sidebar.subheader("🎨 简历主题")
+template_options = {
+    "modern": "经典商务 (Modern Professional)",
+    "geek": "极客暗黑 (Cyberpunk Geek)",
+    "swiss": "瑞士极简 (Swiss Design)",
+    "timeline": "创意时间轴 (Creative Timeline)"
+}
+selected_template_key = st.sidebar.selectbox(
+    "选择模板",
+    options=list(template_options.keys()),
+    format_func=lambda x: template_options[x]
+)
 
+# 预览区域
+st.sidebar.markdown("### 👁️ 主题预览")
+
+preview_styles = {
+    "modern": """
+        <div style='background: white; color: #333; padding: 10px; border-left: 5px solid #2c3e50; font-family: sans-serif; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);'>
+            <div style='font-size: 14px; font-weight: bold; color: #2c3e50;'>张三</div>
+            <div style='font-size: 10px; color: #666;'>产品经理 | 北京</div>
+            <hr style='margin: 5px 0; border-top: 1px solid #eee;'>
+            <div style='font-size: 10px;'>• 经典商务风格<br>• 适合大多数行业<br>• 蓝灰配色，稳重专业</div>
+        </div>
+    """,
+    "geek": """
+        <div style='background: #0d1117; color: #00ff41; padding: 10px; font-family: "Courier New", monospace; border: 1px solid #00ff41; border-radius: 4px; box-shadow: 0 0 10px rgba(0, 255, 65, 0.2);'>
+            <div style='font-size: 14px; font-weight: bold;'>root@RESUME:~#</div>
+            <div style='font-size: 10px; opacity: 0.8;'>$ ./show_profile.sh</div>
+            <div style='font-size: 10px; margin-top: 5px;'>
+            > 极客终端风格<br>
+            > 适合程序员/黑客<br>
+            > 纯黑背景，荧光绿字
+            </div>
+        </div>
+    """,
+    "swiss": """
+        <div style='background: #fff; color: #000; padding: 10px; font-family: Helvetica, Arial, sans-serif; border: 2px solid #000;'>
+            <div style='font-size: 18px; font-weight: 900; letter-spacing: -1px; line-height: 1;'>ZHANG<br>SAN</div>
+            <div style='margin-top: 10px; border-top: 2px solid #000; padding-top: 5px; font-size: 10px; font-weight: bold;'>
+            瑞士国际主义风格<br>
+            强网格 / 大字体 / 极简
+            </div>
+        </div>
+    """,
+    "timeline": """
+        <div style='background: #f8f9fa; color: #333; padding: 10px; font-family: sans-serif; border-radius: 4px; border: 1px solid #ddd;'>
+            <div style='border-left: 2px solid #3498db; padding-left: 10px; margin-left: 5px;'>
+                <div style='font-size: 12px; font-weight: bold; color: #3498db;'>2023 - 至今</div>
+                <div style='font-size: 10px;'>高级工程师</div>
+            </div>
+            <div style='border-left: 2px solid #ddd; padding-left: 10px; margin-left: 5px; margin-top: 5px;'>
+                <div style='font-size: 12px; font-weight: bold; color: #666;'>2020 - 2023</div>
+                <div style='font-size: 10px;'>初级工程师</div>
+            </div>
+            <div style='font-size: 10px; margin-top: 8px; color: #666;'>• 强调时间线<br>• 适合经历丰富者</div>
+        </div>
+    """
+}
+
+st.sidebar.markdown(preview_styles.get(selected_template_key, ""), unsafe_allow_html=True)
 
 st.sidebar.markdown("---")
 page = st.sidebar.radio("导航", ["1. 模型配置", "2. 个人信息", "3. 工作经验", "4. 项目经验", "5. 求职目标 & 生成"])
@@ -386,7 +447,12 @@ elif page == "5. 求职目标 & 生成":
                 # 注意：Streamlit中路径可能需要绝对路径，但我们在同一目录下运行，相对路径应没问题
                 # 输出目录设为 static_output 以便下载
                 output_dir = os.path.join(os.getcwd(), "generated_resumes")
-                generator = ResumeGenerator(personal_info, ai_config, output_dir=output_dir)
+                generator = ResumeGenerator(
+                    personal_info, 
+                    ai_config, 
+                    template_name=selected_template_key,
+                    output_dir=output_dir
+                )
                 
                 # 生成简历
                 # Photo data handled as base64 string

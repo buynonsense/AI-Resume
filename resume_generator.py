@@ -13,7 +13,7 @@ from io import BytesIO
 
 class ResumeGenerator:
     def __init__(self, personal_info=None, ai_config=None, 
-                template_path='templates/resume_template.html',
+                template_name='modern',
                 output_dir=None):
         """初始化简历生成器"""
         # 如果没有传入配置，使用默认值（向后兼容）
@@ -51,6 +51,21 @@ class ResumeGenerator:
                  self.personal_info = {}
 
         
+        # 模板映射
+        template_map = {
+            'modern': 'templates/resume_template.html',
+            'geek': 'templates/resume_geek.html',
+            'swiss': 'templates/resume_swiss.html',
+            'timeline': 'templates/resume_timeline.html'
+        }
+        
+        # 获取模板路径，默认为 modern
+        # 如果传入的是路径（包含/或\），则直接使用，否则查表
+        if '/' in template_name or '\\' in template_name:
+            template_path = template_name
+        else:
+            template_path = template_map.get(template_name, template_map['modern'])
+
         # 加载HTML模板
         # Streamlit execution path might be different, so we use absolute path relative to this file
         base_dir = os.path.dirname(os.path.abspath(__file__))

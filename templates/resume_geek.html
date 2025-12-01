@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ personal.name }} - 个人简历</title>
+    <style>
+        :root {
+            --bg-dark: #1e1e1e;
+            --bg-card: #252526;
+            --text-main: #d4d4d4;
+            --text-comment: #6a9955;
+            --keyword: #569cd6;
+            --string: #ce9178;
+            --function: #dcdcaa;
+            --class: #4ec9b0;
+            --number: #b5cea8;
+            --accent: #00ff41; /* Matrix Green */
+            --border: #3c3c3c;
+        }
+
+        /* Reset & Base */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            color: var(--text-main);
+            line-height: 1.5;
+            background: #0d0d0d;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+
+        /* A4 Page */
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            background: var(--bg-dark);
+            display: grid;
+            grid-template-columns: 30% 70%;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        /* --- Left Sidebar --- */
+        .sidebar {
+            background-color: #2d2d2d;
+            padding: 30px 20px;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* Photo */
+        .photo-container {
+            width: 140px;
+            height: 186px;
+            margin: 0 auto 10px;
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+            overflow: hidden;
+            filter: grayscale(100%) contrast(1.2);
+        }
+        
+        .photo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Sidebar Headers */
+        .side-title {
+            font-size: 16px;
+            color: var(--keyword);
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 5px;
+        }
+        
+        .side-title::before {
+            content: '// ';
+            color: var(--text-comment);
+        }
+
+        /* Contact Items */
+        .contact-item {
+            margin-bottom: 10px;
+            font-size: 12px;
+            word-break: break-all;
+        }
+        
+        .contact-label {
+            color: var(--function);
+            margin-right: 5px;
+        }
+
+        /* Education */
+        .edu-block {
+            margin-bottom: 15px;
+        }
+        
+        .edu-school {
+            color: var(--class);
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .edu-meta {
+            font-size: 12px;
+            color: var(--text-comment);
+        }
+
+        /* Skills */
+        .skill-item {
+            display: inline-block;
+            color: var(--string);
+            font-size: 12px;
+            margin: 0 5px 5px 0;
+        }
+        .skill-item::before { content: '"'; color: var(--text-main); }
+        .skill-item::after { content: '",'; color: var(--text-main); }
+
+        /* --- Main Content --- */
+        .main-content {
+            padding: 40px;
+        }
+
+        /* Header Area */
+        .header {
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 20px;
+        }
+
+        .name {
+            font-size: 32px;
+            color: var(--accent);
+            text-shadow: 0 0 5px rgba(0, 255, 65, 0.5);
+            margin-bottom: 5px;
+        }
+        
+        .name::before { content: '<'; color: var(--text-main); }
+        .name::after { content: ' />'; color: var(--text-main); }
+
+        .job-target {
+            font-size: 16px;
+            color: var(--function);
+        }
+        .job-target::before { content: 'const role = "'; color: var(--keyword); }
+        .job-target::after { content: '";'; color: var(--keyword); }
+
+        /* Section Styling */
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            color: var(--keyword);
+        }
+        .section-title::before { content: 'class '; color: var(--keyword); }
+        .section-title::after { content: ' {'; color: var(--text-main); }
+
+        /* Project Cards */
+        .project-card {
+            margin-bottom: 20px;
+            padding-left: 20px;
+            border-left: 1px solid var(--border);
+        }
+        
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 5px;
+        }
+        
+        .project-name {
+            font-size: 15px;
+            color: var(--function);
+            font-weight: bold;
+        }
+        .project-name::after { content: '()'; color: var(--text-main); }
+        
+        .project-time {
+            font-size: 12px;
+            color: var(--text-comment);
+        }
+        .project-time::before { content: '// '; }
+
+        .project-desc {
+            font-size: 13px;
+            color: var(--text-main);
+        }
+        
+        .project-desc ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .project-desc li::before {
+            content: '> ';
+            color: var(--accent);
+        }
+
+        /* Links */
+        a { color: var(--string); text-decoration: none; border-bottom: 1px dashed var(--string); }
+        
+        /* Print Overrides */
+        @media print {
+            body { 
+                background: white; 
+                padding: 0;
+                -webkit-print-color-adjust: exact;
+            }
+            .page { 
+                box-shadow: none; 
+                margin: 0; 
+                border: none;
+                width: 100%;
+                height: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            
+            <!-- Photo Card -->
+            {% if photo_path %}
+            <div class="photo-container">
+                <img src="{{ photo_path }}" alt="Portrait">
+            </div>
+            {% endif %}
+
+            <!-- Contact Card -->
+            <div>
+                <h2 class="side-title">Config</h2>
+                
+                <div class="contact-item">
+                    <span class="contact-label">phone:</span>
+                    <span>{{ personal.phone }}</span>
+                </div>
+                <div class="contact-item">
+                    <span class="contact-label">email:</span>
+                    <span>{{ personal.email }}</span>
+                </div>
+                <div class="contact-item">
+                    <span class="contact-label">born:</span>
+                    <span>{{ personal.birthday }}</span>
+                </div>
+                
+                {% if personal.blog_url %}
+                <div class="contact-item">
+                    <span class="contact-label">blog:</span>
+                    <a href="{{ personal.blog_url }}" target="_blank">Link</a>
+                </div>
+                {% endif %}
+                
+                {% if personal.github_url %}
+                <div class="contact-item">
+                    <span class="contact-label">github:</span>
+                    <a href="{{ personal.github_url }}" target="_blank">Link</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Education Card -->
+            <div>
+                <h2 class="side-title">Education</h2>
+                {% for edu in personal.education %}
+                <div class="edu-block">
+                    <div class="edu-school">{{ edu.institution }}</div>
+                    <div class="edu-meta">
+                        {{ edu.degree }}
+                        <br>
+                        {{ edu.time_period }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Skills Card -->
+            <div>
+                <h2 class="side-title">Skills</h2>
+                <div>
+                    {{ job_content.掌握技能 | safe }}
+                </div>
+            </div>
+
+            <!-- Certificates Card -->
+            {% if personal.certificates %}
+            <div>
+                <h2 class="side-title">Certificates</h2>
+                {% for cert in personal.certificates %}
+                <div class="edu-block">
+                    <div class="edu-school">{{ cert.name }}</div>
+                    <div class="edu-meta">{{ cert.date }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Self Eval Card -->
+            <div>
+                <h2 class="side-title">README.md</h2>
+                <div style="font-size: 12px; color: var(--text-comment);">
+                    {{ job_content.自我评价 | safe }}
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="name">{{ personal.name }}</div>
+                <div class="job-target">{{ job_content.求职意向 }}</div>
+            </header>
+
+            <!-- Work Experience Section -->
+            {% if work_experiences %}
+            <section class="section">
+                <div class="section-header">
+                    <div class="section-title">WorkExperience</div>
+                </div>
+                
+                {% for work in work_experiences %}
+                <div class="project-card">
+                    <div class="project-header">
+                        <div class="project-name">{{ work.company }}.{{ work.role }}</div>
+                        <div class="project-time">{{ work.time_period }}</div>
+                    </div>
+                    <div class="project-desc">
+                        {{ work.description | safe }}
+                    </div>
+                </div>
+                {% endfor %}
+                <div style="color: var(--text-main);">}</div>
+            </section>
+            {% endif %}
+
+            <!-- Projects Section -->
+            <section class="section">
+                <div class="section-header">
+                    <div class="section-title">Projects</div>
+                </div>
+                
+                {% for project in projects %}
+                <div class="project-card">
+                    <div class="project-header">
+                        <div class="project-name">{{ project.name }}</div>
+                        <div class="project-time">{{ project.time_period }}</div>
+                    </div>
+                    {% if project.url %}
+                    <div class="project-url" style="margin-bottom: 5px; font-size: 12px;">
+                        <span style="color: var(--text-comment);">// Demo: </span>
+                        <a href="{{ project.url }}" target="_blank">{{ project.url }}</a>
+                    </div>
+                    {% endif %}
+                    <div class="project-desc">
+                        {{ project.description | safe }}
+                    </div>
+                </div>
+                {% endfor %}
+                <div style="color: var(--text-main);">}</div>
+            </section>
+
+            <!-- Major Courses (If applicable) -->
+            {% if job_content.主修课程 %}
+            <section class="section">
+                <div class="section-header">
+                    <div class="section-title">Courses</div>
+                </div>
+                <div class="project-card">
+                    <div class="project-desc" style="color: var(--string);">
+                        {{ job_content.主修课程 | safe }}
+                    </div>
+                </div>
+                <div style="color: var(--text-main);">}</div>
+            </section>
+            {% endif %}
+
+        </main>
+    </div>
+</body>
+</html>
