@@ -32,8 +32,10 @@ class ResumeGenerator:
         
         # Ollama和OpenAI配置分开处理
         if self.api_provider == 'openai':
-            print(f"使用API提供商: OpenAI兼容")
-            print(f"API基础URL: {self.api_base}")
+            # 只有当api_base存在时才打印日志，避免在仅用于渲染（未配置AI）时输出干扰信息
+            if self.api_base:
+                print(f"使用API提供商: OpenAI兼容")
+                print(f"API基础URL: {self.api_base}")
         else:  # ollama
             # Ollama不使用api_base
             self.api_base = None
@@ -183,13 +185,15 @@ class ResumeGenerator:
         prompt += "<assistant>\n"
         return prompt
     
-    def parse_raw_data(self):
+    def parse_raw_data(self, status_callback=None):
         """如果教育经历 or 证书是纯文本，调用AI解析为结构化数据"""
         
         # 1. 解析教育经历
         edu_raw = self.personal_info.get('education', '')
         if isinstance(edu_raw, str) and edu_raw.strip():
-            print("正在解析原始教育经历文本...")
+            msg = "正在解析原始教育经历文本..."
+            print(msg)
+            if status_callback: status_callback(msg)
             prompt = f"""
             请将以下教育经历文本解析为JSON数组。
             文本内容:
@@ -225,7 +229,9 @@ class ResumeGenerator:
         # 2. 解析证书
         cert_raw = self.personal_info.get('certificates', '')
         if isinstance(cert_raw, str) and cert_raw.strip():
-            print("正在解析原始证书文本...")
+            msg = "正在解析原始证书文本..."
+            print(msg)
+            if status_callback: status_callback(msg)
             prompt = f"""
             请将以下证书/奖项文本解析为JSON数组。
             文本内容:
@@ -256,6 +262,8 @@ class ResumeGenerator:
         
         # 获取用户输入的自我评价（如果有）
         user_self_eval = self.personal_info.get('self_evaluation', '')
+        # 获取用户输入的技术栈
+        user_skills = self.personal_info.get('manual_skills', '')
         
         # 根据是否有岗位描述调整提示词
         if job_description and job_description.strip():
@@ -266,6 +274,7 @@ class ResumeGenerator:
             教育经历: {self.personal_info['education']}
             证书: {self.personal_info['certificates']}
             用户提供的自我评价草稿: {user_self_eval}
+            用户提供的技术栈: {user_skills}
             
             ## 目标岗位描述 (JD)
             {job_description}
@@ -273,9 +282,9 @@ class ResumeGenerator:
             请直接输出以下JSON格式内容，不要包含Markdown代码块标记（如```json），不要有任何前言后语：
             {{
             "求职意向": "职位、工作地点、薪资范围 (根据JD推断，如无法推断则给出通用方向)",
-            "主修课程": "课程1, 课程2, 课程3...", // 纯文本，逗号分隔，无HTML标签，单行
-            "掌握技能": "<div class='skill-item'>技能1</div><div class='skill-item'>技能2</div>...", // HTML格式的技能标签
-            "自我评价": "<p>评价段落1</p><p>评价段落2</p>..." // HTML格式的自我评价，左对齐，无缩进。如果用户提供了自我评价草稿，请基于草稿进行润色和优化，使其更匹配岗位；如果未提供，则根据背景自动生成。
+            "主修课程": ["学历1的主修课程", "学历2的主修课程"], // 字符串数组，与提供的教育经历顺序一一对应。如果某个学历不适用，请填空字符串。
+            "掌握技能": "", // 规则：1. 如果'用户提供的技术栈'不为空，此处必须返回空字符串(我们将直接使用用户输入)。 2. 只有当用户未提供技术栈时，才从教育经历和证书中提取技能。 3. 严禁无中生有，严禁添加用户背景中未体现但JD要求的技能。
+            "自我评价": "<p style='text-indent: 2em'>评价段落1</p><p style='text-indent: 2em'>评价段落2</p>..." // HTML格式的自我评价。要求：1. 首行缩进2字符。 2. 必须经过AI润色，使其更专业、流畅且匹配岗位。 3. 适当使用 <b>加粗</b> 标签突出重点关键词（如核心技能、重要成就）。 4. 如果用户提供了草稿，请在草稿基础上进行优化；如果未提供，则根据背景自动生成。
             }}
             """
         else:
@@ -287,13 +296,14 @@ class ResumeGenerator:
             教育经历: {self.personal_info['education']}
             证书: {self.personal_info['certificates']}
             用户提供的自我评价草稿: {user_self_eval}
+            用户提供的技术栈: {user_skills}
             
             请直接输出以下JSON格式内容，不要包含Markdown代码块标记（如```json），不要有任何前言后语：
             {{
             "求职意向": "待定 / 通用方向",
-            "主修课程": "课程1, 课程2, 课程3...", // 纯文本，逗号分隔，无HTML标签，单行
-            "掌握技能": "<div class='skill-item'>技能1</div><div class='skill-item'>技能2</div>...", // HTML格式的技能标签
-            "自我评价": "<p>评价段落1</p><p>评价段落2</p>..." // HTML格式的自我评价，总结个人优势，专业自信，左对齐，无缩进。如果用户提供了自我评价草稿，请基于草稿进行润色；如果未提供，则根据背景自动生成。
+            "主修课程": ["学历1的主修课程", "学历2的主修课程"], // 字符串数组，与提供的教育经历顺序一一对应。
+            "掌握技能": "", // 规则：1. 如果'用户提供的技术栈'不为空，此处必须返回空字符串(我们将直接使用用户输入)。 2. 只有当用户未提供技术栈时，才从教育经历和证书中提取技能。 3. 严禁无中生有。
+            "自我评价": "<p style='text-indent: 2em'>评价段落1</p><p style='text-indent: 2em'>评价段落2</p>..." // HTML格式的自我评价。要求：1. 首行缩进2字符。 2. 必须经过AI润色，使其更专业。 3. 适当使用 <b>加粗</b> 标签突出重点关键词。
             }}
             """
         
@@ -348,8 +358,9 @@ class ResumeGenerator:
                 2. **核心原则**：极端精简，干货满满。只写技术难点、解决方案和量化成果。
                 3. **风格要求**：拒绝长篇大论，使用简练的“动词+名词”结构。
                 4. **格式强制**：必须使用无序列表 `<ul><li>` 格式，每点内容控制在一行内。
-                5. 字数控制在100-200字之间。
-                6. 不要使用任何缩进样式，保持左对齐。
+                5. **重点突出**：必须识别关键技术栈、量化数据（如提升50%）或核心成果，并使用 `<b>` 标签加粗，让HR一眼看到重点。
+                6. 字数控制在100-200字之间。
+                7. 不要使用任何缩进样式，保持左对齐。
                 """
             else:
                 # 没有岗位描述时，生成通用的项目描述优化
@@ -366,8 +377,9 @@ class ResumeGenerator:
                 2. **核心原则**：极端精简，干货满满。只写技术难点、解决方案和量化成果。
                 3. **风格要求**：拒绝长篇大论，使用简练的“动词+名词”结构。
                 4. **格式强制**：必须使用无序列表 `<ul><li>` 格式，每点内容控制在一行内。
-                5. 字数控制在100-200字之间。
-                6. 不要使用任何缩进样式，保持左对齐。
+                5. **重点突出**：必须识别关键技术栈、量化数据（如提升50%）或核心成果，并使用 `<b>` 标签加粗，让HR一眼看到重点。
+                6. 字数控制在100-200字之间。
+                7. 不要使用任何缩进样式，保持左对齐。
                 """
             
             messages = [
@@ -412,7 +424,6 @@ class ResumeGenerator:
                 职位: {work['role']}
                 时间: {work['time_period']}
                 描述: {work['description']}
-                
                 ## 目标岗位
                 {job_description}
                 
@@ -421,14 +432,14 @@ class ResumeGenerator:
                 2. **核心原则**：极端精简，干货满满。只写主要职责、业绩和技术栈。
                 3. **风格要求**：使用简练的“动词+名词”结构。
                 4. **格式强制**：必须使用无序列表 `<ul><li>` 格式，每点内容控制在一行内。
-                5. 字数控制在100-200字之间。
+                5. **重点突出**：必须识别关键技术栈、量化数据（如提升50%）或核心成果，并使用 `<b>` 标签加粗，让HR一眼看到重点。
+                6. 字数控制在100-200字之间。
+                7. 不要使用任何缩进样式，保持左对齐。
                 6. 不要使用任何缩进样式，保持左对齐。
                 """
             else:
                 # 没有岗位描述时，生成通用的工作描述优化
                 prompt = f"""
-                请你作为一位资深简历编辑，根据以下工作经历，直接提供润色和优化后的工作内容描述（HTML格式），不要有任何多余的寒暄、解释或代码块标记。
-                
                 ## 原始工作经历
                 公司: {work['company']}
                 职位: {work['role']}
@@ -440,6 +451,9 @@ class ResumeGenerator:
                 2. **核心原则**：极端精简，干货满满。只写主要职责、业绩和技术栈。
                 3. **风格要求**：使用简练的“动词+名词”结构。
                 4. **格式强制**：必须使用无序列表 `<ul><li>` 格式，每点内容控制在一行内。
+                5. **重点突出**：必须识别关键技术栈、量化数据（如提升50%）或核心成果，并使用 `<b>` 标签加粗，让HR一眼看到重点。
+                6. 字数控制在100-200字之间。
+                7. 不要使用任何缩进样式，保持左对齐。 `<ul><li>` 格式，每点内容控制在一行内。
                 5. 字数控制在100-200字之间。
                 6. 不要使用任何缩进样式，保持左对齐。
                 """
@@ -490,89 +504,96 @@ class ResumeGenerator:
             print(f"照片处理失败: {e}")
             return None
     
-    def create_resume(self, job_description, output_basename=None, uploaded_photo=None):
-        """生成HTML格式的简历"""
+    def generate_resume_content(self, job_description, status_callback=None):
+        """生成简历所需的所有数据，不进行渲染"""
+        # 1. 预处理
+        self.parse_raw_data(status_callback)
         
-        # 1. 预处理：解析非结构化数据
-        self.parse_raw_data()
-        
-        # 生成岗位相关内容
-        print("正在生成与岗位匹配的简历内容...")
+        # 2. 生成岗位相关内容
+        msg = "正在生成与岗位匹配的简历内容..."
+        print(msg)
+        if status_callback: status_callback(msg)
         job_specific_content = self.generate_job_specific_content(job_description)
         
-        # 处理主修课程格式 - 确保是逗号分隔的单行文本
+        # 处理主修课程格式
         if "主修课程" in job_specific_content:
             courses = job_specific_content["主修课程"]
-            # 移除任何HTML标签
-            courses = re.sub(r'<[^>]+>', '', courses)
-            # 确保使用逗号分隔且没有多余换行
-            courses = re.sub(r'\s+', ' ', courses).strip()
-            courses = re.sub(r'，', ', ', courses)  # 统一使用英文逗号
-            job_specific_content["主修课程"] = courses
+            # 如果是字符串，尝试转换为列表（兼容旧格式或AI未遵循指令的情况）
+            if isinstance(courses, str):
+                # 简单清理
+                courses = re.sub(r'<[^>]+>', '', courses)
+                courses = re.sub(r'\s+', ' ', courses).strip()
+                courses = re.sub(r'，', ', ', courses)
+                # 包装成列表，以便模板统一处理
+                job_specific_content["主修课程"] = [courses]
+            elif isinstance(courses, list):
+                # 如果是列表，清理每一项
+                cleaned_courses = []
+                for c in courses:
+                    if isinstance(c, str):
+                        c = re.sub(r'<[^>]+>', '', c)
+                        c = re.sub(r'\s+', ' ', c).strip()
+                        c = re.sub(r'，', ', ', c)
+                        cleaned_courses.append(c)
+                    else:
+                        cleaned_courses.append("")
+                job_specific_content["主修课程"] = cleaned_courses
         
-        # 自我评价格式 - 移除缩进样式
+        # 自我评价格式
         if "自我评价" in job_specific_content:
             evaluation = job_specific_content["自我评价"]
-            # 移除已添加的缩进类
-            evaluation = re.sub(r'class=["\']indent["\']', '', evaluation)
+            # evaluation = re.sub(r'class=["\']indent["\']', '', evaluation)
             job_specific_content["自我评价"] = evaluation
         
-        # 增强项目经验
-        print("正在优化项目经验...")
+        # 3. 增强项目经验
+        msg = "正在优化项目经验..."
+        print(msg)
+        if status_callback: status_callback(msg)
         enhanced_projects = self.enhance_project_experience(job_description)
 
-        # 增强工作经验
-        print("正在优化工作经验...")
+        # 4. 增强工作经验
+        msg = "正在优化工作经验..."
+        print(msg)
+        if status_callback: status_callback(msg)
         enhanced_works = self.enhance_work_experience(job_description)
 
-        # 处理手动置顶技能（如果有）并将其置于AI生成技能之前
+        # 处理手动置顶技能
         def _format_manual_skills(manual_skills):
-            """将 manual_skills 规范化为 HTML 字符串，保证每项使用 .skill-item 包裹"""
             if not manual_skills:
                 return ''
-
-            # 如果是单个字符串，可能已经是HTML或逗号分隔的纯文本
             if isinstance(manual_skills, str):
                 s = manual_skills.strip()
-                # 简单判断是不是HTML（包含<div>或<span>)
                 if re.search(r'<\s*div|<\s*span|<\s*ul', s):
                     return s
-                # 否则按逗号或换行分割
                 parts = re.split(r'[,，\n]+', s)
             elif isinstance(manual_skills, list):
                 parts = [str(x).strip() for x in manual_skills if str(x).strip()]
             else:
-                # 其他类型，转为字符串并作为一项
                 parts = [str(manual_skills).strip()]
 
             items = []
             for p in parts:
                 if not p:
                     continue
-                # 如果已经包含 .skill-item 类，则直接保留
                 if re.search(r'class=["\']?skill-item["\']?', p):
                     items.append(p)
                 else:
-                    # 转义 HTML 特殊字符简单处理
                     esc = (p.replace('&', '&amp;')
                            .replace('<', '&lt;')
                            .replace('>', '&gt;'))
                     items.append(f"<div class='skill-item'>{esc}</div>")
-
             return ''.join(items)
 
         manual_skills = self.personal_info.get('manual_skills')
         manual_html = _format_manual_skills(manual_skills)
 
-        # 合并AI生成的掌握技能，手工技能放在前
+        # 合并AI生成的掌握技能
         ai_skills_html = job_specific_content.get('掌握技能', '') or ''
-        # 如果AI返回的是纯文本（无<div>），则尝试按逗号分割并包装
         if ai_skills_html and not re.search(r'<\s*div|<\s*span|<\s*ul', ai_skills_html):
             parts = re.split(r'[,，\n]+', ai_skills_html)
             wrapped = ''.join([f"<div class='skill-item'>{p.strip()}</div>" for p in parts if p.strip()])
             ai_skills_html = wrapped
 
-        # 最终的掌握技能HTML：手动在前，AI在后。如果两者都有逗号分隔或原生HTML则保留
         if manual_html and ai_skills_html:
             job_specific_content['掌握技能'] = manual_html + ai_skills_html
         elif manual_html:
@@ -582,7 +603,6 @@ class ResumeGenerator:
         
         # 修改项目经验中的缩进
         for project in enhanced_projects:
-            # 移除项目描述中的缩进
             content = project['description']
             content = re.sub(r'text-indent:\s*2em;', '', content)
             content = re.sub(r'class=["\']indent["\']', '', content)
@@ -594,39 +614,132 @@ class ResumeGenerator:
             content = re.sub(r'text-indent:\s*2em;', '', content)
             content = re.sub(r'class=["\']indent["\']', '', content)
             work['description'] = content
+            
+        return {
+            "job_content": job_specific_content,
+            "projects": enhanced_projects,
+            "work_experiences": enhanced_works,
+            "education": self.personal_info['education'],
+            "certificates": self.personal_info['certificates']
+        }
+
+    def render_resume(self, context, template_name, output_basename=None, uploaded_photo=None):
+        """使用指定模板渲染简历"""
+        # 模板映射
+        template_map = {
+            'modern': 'templates/resume_template.html',
+            'geek': 'templates/resume_geek.html',
+            'swiss': 'templates/resume_swiss.html',
+            'timeline': 'templates/resume_timeline.html',
+            'bubble': 'templates/resume_bubble.html'
+        }
         
-        # 设置输出文件名
-        if not output_basename:
-            date_str = datetime.now().strftime("%Y%m%d")
-            job_type = job_description.split()[:2]
-            if job_type:
-                job_type = ''.join(job_type)
-            else:
-                job_type = "resume"
-            output_basename = f"Resume_{date_str}_{job_type}"
+        if '/' in template_name or '\\' in template_name:
+            template_path = template_name
+        else:
+            template_path = template_map.get(template_name, template_map['modern'])
+
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        template_full_path = os.path.join(base_dir, template_path)
         
-        # 处理照片 - 可能是文件路径或已经裁剪好的base64数据
+        with open(template_full_path, 'r', encoding='utf-8') as f:
+            template_html = f.read()
+            
+        template = Template(template_html)
+        
+        # Process photo
         photo_path = None
         if uploaded_photo:
             photo_path = self.process_photo(uploaded_photo)
-        
-        # 构建简历HTML内容
-        print("正在构建简历HTML...")
-        html_content = self.template.render(
-            personal=self.personal_info,
-            job_content=job_specific_content,
-            projects=enhanced_projects,
-            work_experiences=enhanced_works,
+            
+        # 准备渲染用的个人信息副本，优先使用context中的解析数据
+        render_personal = self.personal_info.copy()
+        if 'education' in context:
+            render_personal['education'] = context['education']
+        if 'certificates' in context:
+            render_personal['certificates'] = context['certificates']
+
+        # Render
+        html_content = template.render(
+            personal=render_personal,
+            job_content=context['job_content'],
+            projects=context['projects'],
+            work_experiences=context['work_experiences'],
             photo_path=photo_path
         )
         
-        # 保存HTML文件
+        # Output filename
+        if not output_basename:
+            date_str = datetime.now().strftime("%Y%m%d")
+            output_basename = f"Resume_{date_str}_{template_name}"
+            
+        # Ensure output dir
+        os.makedirs(self.output_dir, exist_ok=True)
+        
         html_output_path = os.path.join(self.output_dir, f"{output_basename}.html")
         with open(html_output_path, 'w', encoding='utf-8') as html_file:
             html_file.write(html_content)
-        
-        print(f"简历已生成: {html_output_path}")
+            
         return html_output_path
+    
+    def create_resume(self, job_description, output_basename=None, uploaded_photo=None):
+        """生成HTML格式的简历 (兼容旧接口)"""
+        # 1. 生成内容
+        context = self.generate_resume_content(job_description)
+        
+        # 2. 渲染 (使用默认模板或初始化时指定的模板)
+        # 这里我们无法直接获取初始化时的 template_name，因为它没有被保存为成员变量
+        # 但我们可以假设默认行为是使用 'modern' 或者修改 __init__ 保存它
+        # 为了简单起见，我们这里默认使用 'modern'，因为新逻辑主要通过 render_resume 调用
+        return self.render_resume(context, 'modern', output_basename, uploaded_photo)
+
+    def export_to_pdf(self, html_path, pdf_path):
+        """调用系统浏览器将HTML转换为PDF"""
+        import subprocess
+        import shutil
+        
+        # 寻找浏览器可执行文件
+        browser_path = None
+        # 常见Windows路径
+        possible_paths = [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+        ]
+        
+        # 也可以检查PATH
+        if shutil.which("msedge"):
+            browser_path = "msedge"
+        elif shutil.which("chrome"):
+            browser_path = "chrome"
+        else:
+            for p in possible_paths:
+                if os.path.exists(p):
+                    browser_path = p
+                    break
+        
+        if not browser_path:
+            raise Exception("未找到Edge或Chrome浏览器，无法自动转换PDF。请确保浏览器已安装。")
+            
+        # 构造命令
+        # --headless: 无头模式
+        # --print-to-pdf: 打印为PDF
+        # --no-pdf-header-footer: 不打印页眉页脚
+        cmd = [
+            browser_path,
+            "--headless",
+            "--disable-gpu",
+            f"--print-to-pdf={pdf_path}",
+            "--no-pdf-header-footer",
+            html_path
+        ]
+        
+        try:
+            subprocess.run(cmd, check=True, capture_output=True)
+            return True
+        except subprocess.CalledProcessError as e:
+            raise Exception(f"PDF转换失败: {e.stderr.decode()}")
 
 # 命令行功能如果需要单独使用
 def main():

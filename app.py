@@ -48,6 +48,9 @@ if 'work_experiences' not in st.session_state:
 if 'photo_data' not in st.session_state:
     st.session_state.photo_data = None
 
+if 'resume_content' not in st.session_state:
+    st.session_state.resume_content = None
+
 
 
 # 侧边栏导航
@@ -130,7 +133,7 @@ preview_styles = {
 st.sidebar.markdown(preview_styles.get(selected_template_key, ""), unsafe_allow_html=True)
 
 st.sidebar.markdown("---")
-page = st.sidebar.radio("导航", ["1. 模型配置", "2. 个人信息", "3. 工作经验", "4. 项目经验", "5. 求职目标 & 生成"])
+page = st.sidebar.radio("导航", ["1. 模型配置", "2. 个人信息", "3. 工作经历", "4. 项目经验", "5. 求职目标 & 生成"])
 
 # 样式注入
 st.markdown("""
@@ -223,6 +226,9 @@ def load_local_config():
                 st.session_state.profile.update(data.get('profile', {}))
                 st.session_state.projects = data.get('projects', [])
                 st.session_state.work_experiences = data.get('work_experiences', [])
+                # 加载照片数据
+                if 'photo_data' in data:
+                    st.session_state.photo_data = data['photo_data']
         except Exception as e:
             st.error(f"加载配置失败: {e}")
 
@@ -231,7 +237,8 @@ def save_local_config():
         'config': st.session_state.config,
         'profile': st.session_state.profile,
         'projects': st.session_state.projects,
-        'work_experiences': st.session_state.work_experiences
+        'work_experiences': st.session_state.work_experiences,
+        'photo_data': st.session_state.photo_data
     }
     try:
         with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
@@ -244,6 +251,40 @@ def save_local_config():
 if 'loaded' not in st.session_state:
     load_local_config()
     st.session_state.loaded = True
+
+def get_personal_info_from_state():
+    return {
+        'name': st.session_state.profile['name'],
+        'phone': st.session_state.profile['phone'],
+        'email': st.session_state.profile['email'],
+        'birthday': st.session_state.profile['birthday'],
+        'education_level': st.session_state.profile['edu_level'],
+        'education': st.session_state.profile['education'],
+        'certificates': st.session_state.profile['certificates'],
+        'manual_skills': st.session_state.profile['skills'],
+        'self_evaluation': st.session_state.profile['self_evaluation'],
+        'work_experiences': [
+            {
+                'company': w['company'],
+                'role': w['role'],
+                'time_period': w['time'],
+                'description': w['description']
+            }
+            for w in st.session_state.work_experiences
+        ],
+        'projects': [
+            {
+                'name': p['name'], 
+                'time_period': p['time'], 
+                'url': p.get('url', ''), 
+                'description': p['description']
+            }
+            for p in st.session_state.projects
+        ],
+        'github_url': st.session_state.profile['github'],
+        'blog_url': st.session_state.profile['blog'],
+        'profiles': []
+    }
 
 # --- 页面逻辑 ---
 
@@ -304,6 +345,14 @@ elif page == "2. 个人信息":
                 cropped_img.save(buffered, format="JPEG")
                 img_str = base64.b64encode(buffered.getvalue()).decode()
                 st.session_state.photo_data = f"data:image/jpeg;base64,{img_str}"
+        
+        elif st.session_state.photo_data:
+            st.write("已保存的照片:")
+            st.image(st.session_state.photo_data, width=150)
+            if st.button("🗑️ 清除照片"):
+                st.session_state.photo_data = None
+                save_local_config()
+                st.rerun()
 
     with col2:
         st.session_state.profile['name'] = st.text_input("姓名 (必填)", st.session_state.profile['name'])
@@ -339,8 +388,8 @@ elif page == "2. 个人信息":
     if st.button("保存个人信息"):
         save_local_config()
 
-elif page == "3. 工作经验":
-    st.title("🏢 工作经验")
+elif page == "3. 工作经历":
+    st.title("🏢 工作经历")
     
     # 定义回调函数
     def add_work_exp_callback():
@@ -375,16 +424,36 @@ elif page == "3. 工作经验":
     if not st.session_state.work_experiences:
         st.info("暂无工作经历，请在上方添加。")
     
-    for i, work in enumerate(st.session_state.work_experiences):
-        with st.container():
-            st.markdown(f"#### {i+1}. {work['company']} - {work['role']}")
-            st.caption(f"🕒 {work['time']}")
-            st.text(work['description'])
-            if st.button("删除", key=f"del_work_{i}"):
+    # 使用索引遍历，以便进行移动操作
+    for i in range(len(st.session_state.work_experiences)):
+        work = st.session_state.work_experiences[i]
+        
+        c1, c2, c3, c4 = st.columns([6, 1, 1, 1])
+        
+        with c1:
+            with st.expander(f"{i+1}. {work['company']} - {work['role']} ({work['time']})", expanded=False):
+                st.markdown("**工作内容描述:**")
+                st.text(work['description'])
+        
+        with c2:
+            if i > 0:
+                if st.button("⬆️", key=f"up_work_{i}", help="上移"):
+                    st.session_state.work_experiences[i], st.session_state.work_experiences[i-1] = st.session_state.work_experiences[i-1], st.session_state.work_experiences[i]
+                    save_local_config()
+                    st.rerun()
+        
+        with c3:
+            if i < len(st.session_state.work_experiences) - 1:
+                if st.button("⬇️", key=f"down_work_{i}", help="下移"):
+                    st.session_state.work_experiences[i], st.session_state.work_experiences[i+1] = st.session_state.work_experiences[i+1], st.session_state.work_experiences[i]
+                    save_local_config()
+                    st.rerun()
+        
+        with c4:
+            if st.button("🗑️", key=f"del_work_{i}", help="删除"):
                 st.session_state.work_experiences.pop(i)
                 save_local_config()
                 st.rerun()
-            st.divider()
 
 elif page == "4. 项目经验":
     st.title("💼 项目经验")
@@ -422,19 +491,37 @@ elif page == "4. 项目经验":
     if not st.session_state.projects:
         st.info("暂无项目，请在上方添加。")
     
-    for i, proj in enumerate(st.session_state.projects):
-        with st.container():
-            st.markdown(f"#### {i+1}. {proj['name']}")
-            col_list1, col_list2 = st.columns([5, 1])
-            col_list1.caption(f"🕒 {proj['time']}")
-            if proj.get('url'):
-                col_list1.caption(f"🔗 {proj['url']}")
-            col_list1.text(proj['description'])
-            if col_list2.button("删除", key=f"del_{i}"):
+    for i in range(len(st.session_state.projects)):
+        proj = st.session_state.projects[i]
+        
+        c1, c2, c3, c4 = st.columns([6, 1, 1, 1])
+        
+        with c1:
+            with st.expander(f"{i+1}. {proj['name']} ({proj['time']})", expanded=False):
+                if proj.get('url'):
+                    st.caption(f"🔗 {proj['url']}")
+                st.markdown("**项目描述:**")
+                st.text(proj['description'])
+        
+        with c2:
+            if i > 0:
+                if st.button("⬆️", key=f"up_proj_{i}", help="上移"):
+                    st.session_state.projects[i], st.session_state.projects[i-1] = st.session_state.projects[i-1], st.session_state.projects[i]
+                    save_local_config()
+                    st.rerun()
+        
+        with c3:
+            if i < len(st.session_state.projects) - 1:
+                if st.button("⬇️", key=f"down_proj_{i}", help="下移"):
+                    st.session_state.projects[i], st.session_state.projects[i+1] = st.session_state.projects[i+1], st.session_state.projects[i]
+                    save_local_config()
+                    st.rerun()
+        
+        with c4:
+            if st.button("🗑️", key=f"del_proj_{i}", help="删除"):
                 st.session_state.projects.pop(i)
                 save_local_config()
                 st.rerun()
-            st.divider()
 
 elif page == "5. 求职目标 & 生成":
     st.title("🎯 求职目标 & 生成")
@@ -443,87 +530,113 @@ elif page == "5. 求职目标 & 生成":
         placeholder="请直接粘贴JD全文。如果不填，将生成通用简历。" 
     )
     
-    if st.button("✨ 立即生成简历", type="primary"):
+    # Generate Content Button
+    if st.button("✨ 生成/更新简历内容", type="primary"):
         if not st.session_state.config['model']:
             st.error("请先在'模型配置'中填写模型名称！")
-            st.stop()
-            
-        with st.spinner("AI正在思考中... 解析数据 -> 分析岗位 -> 撰写文案..."):
-            try:
-                # 构造数据对象
-                personal_info = {
-                    'name': st.session_state.profile['name'],
-                    'phone': st.session_state.profile['phone'],
-                    'email': st.session_state.profile['email'],
-                    'birthday': st.session_state.profile['birthday'],
-                    'education_level': st.session_state.profile['edu_level'],
-                    'education': st.session_state.profile['education'],
-                    'certificates': st.session_state.profile['certificates'],
-                    'manual_skills': st.session_state.profile['skills'],
-                    'self_evaluation': st.session_state.profile['self_evaluation'],
-                    'work_experiences': [
-                        {
-                            'company': w['company'],
-                            'role': w['role'],
-                            'time_period': w['time'],
-                            'description': w['description']
-                        }
-                        for w in st.session_state.work_experiences
-                    ],
-                    'projects': [
-                        {
-                            'name': p['name'], 
-                            'time_period': p['time'], 
-                            'url': p.get('url', ''), 
-                            'description': p['description']
-                        }
-                        for p in st.session_state.projects
-                    ],
-                    'github_url': st.session_state.profile['github'],
-                    'blog_url': st.session_state.profile['blog'],
-                    'profiles': []
-                }
-                
-                ai_config = {
-                    'provider': st.session_state.config['provider'],
-                    'model': st.session_state.config['model'],
-                    'api_key': st.session_state.config['api_key'],
-                    'api_base': st.session_state.config['api_base']
-                }
-                
-                # 初始化生成器
-                # 注意：Streamlit中路径可能需要绝对路径，但我们在同一目录下运行，相对路径应没问题
-                # 输出目录设为 static_output 以便下载
-                output_dir = os.path.join(os.getcwd(), "generated_resumes")
-                generator = ResumeGenerator(
-                    personal_info, 
-                    ai_config, 
-                    template_name=selected_template_key,
-                    output_dir=output_dir
-                )
-                
-                # 生成简历
-                # Photo data handled as base64 string
-                file_path = generator.create_resume(jd, uploaded_photo=st.session_state.photo_data)
-                
-                st.success(f"简历生成成功！")
-                
-                # 提供下载按钮
-                with open(file_path, "rb") as f:
-                    btn = st.download_button(
-                        label="📥 下载 HTML 简历",
-                        data=f,
-                        file_name=os.path.basename(file_path),
-                        mime="text/html"
-                    )
+        else:
+            with st.status("AI正在启动...", expanded=True) as status:
+                try:
+                    personal_info = get_personal_info_from_state()
                     
-                st.markdown(f"**文件路径**: `{file_path}`")
-                st.balloons()
+                    ai_config = {
+                        'provider': st.session_state.config['provider'],
+                        'model': st.session_state.config['model'],
+                        'api_key': st.session_state.config['api_key'],
+                        'api_base': st.session_state.config['api_base']
+                    }
+                    
+                    # Init generator just for content generation
+                    generator = ResumeGenerator(personal_info, ai_config)
+                    
+                    def update_progress(msg):
+                        status.write(msg)
+                        status.update(label=msg)
+                    
+                    # Generate and store content
+                    content = generator.generate_resume_content(jd, status_callback=update_progress)
+                    
+                    # Final step indication
+                    status.write("正在构建简历HTML...")
+                    status.update(label="正在构建简历HTML...")
+                    
+                    st.session_state.resume_content = content
+                    
+                    status.update(label="简历内容生成完成！", state="complete", expanded=False)
+                    st.toast("简历内容已生成！请在下方预览。", icon="🎉")
+                    
+                except Exception as e:
+                    status.update(label="生成失败", state="error")
+                    st.error(f"生成失败: {str(e)}")
+                    import traceback
+                    st.code(traceback.format_exc())
+
+    # Rendering Section (Visible if content exists)
+    if st.session_state.resume_content:
+        st.divider()
+        st.subheader(f"🎨 简历预览 ({template_options[selected_template_key]})")
+        
+        try:
+            # Prepare for rendering
+            personal_info = get_personal_info_from_state()
+            output_dir = os.path.join(os.getcwd(), "generated_resumes")
+            
+            # We need a generator instance to call render_resume
+            # Note: We don't need AI config here, just the personal info and output dir
+            generator = ResumeGenerator(
+                personal_info=personal_info,
+                template_name=selected_template_key,
+                output_dir=output_dir
+            )
+            
+            # Render
+            file_path = generator.render_resume(
+                st.session_state.resume_content, 
+                selected_template_key, 
+                uploaded_photo=st.session_state.photo_data
+            )
+            
+            st.session_state.generated_html_path = file_path
+            
+            # Download Button
+            with open(file_path, "rb") as f:
+                st.download_button(
+                    label="📥 下载 HTML 简历",
+                    data=f,
+                    file_name=os.path.basename(file_path),
+                    mime="text/html"
+                )
+            
+            st.markdown(f"**文件路径**: `{file_path}`")
+            
+            # PDF Export
+            st.markdown("### 📄 导出为 PDF")
+            col_pdf1, col_pdf2 = st.columns([3, 1])
+            pdf_name = col_pdf1.text_input("PDF文件名", value="我的简历.pdf", placeholder="例如: 张三_Java工程师.pdf")
+            if not pdf_name.lower().endswith('.pdf'):
+                pdf_name += ".pdf"
                 
-            except Exception as e:
-                st.error(f"生成失败: {str(e)}")
-                import traceback
-                st.code(traceback.format_exc())
+            if col_pdf2.button("🚀 导出 PDF"):
+                with st.spinner("正在调用浏览器打印 PDF..."):
+                    try:
+                        pdf_path = os.path.join(output_dir, pdf_name)
+                        generator.export_to_pdf(file_path, pdf_path)
+                        st.success(f"PDF 导出成功！")
+                        with open(pdf_path, "rb") as f:
+                            st.download_button(
+                                label="📥 下载 PDF 文件",
+                                data=f,
+                                file_name=pdf_name,
+                                mime="application/pdf"
+                            )
+                    except Exception as e:
+                        st.error(f"导出失败: {str(e)}")
+                        st.info("提示: 此功能需要您的电脑上安装有 Chrome 或 Edge 浏览器。")
+                        
+        except Exception as e:
+            st.error(f"渲染失败: {str(e)}")
+            import traceback
+            st.code(traceback.format_exc())
 
 # Footer
 st.markdown("---")

@@ -250,6 +250,9 @@
             {% endif %}
             <div class="header-info">
                 <h1>{{ personal.name }}</h1>
+                <div style="margin-bottom: 10px; font-size: 1.1rem; color: var(--text-light); font-weight: 600;">
+                    🎯 求职意向：{{ job_content['求职意向'] }}
+                </div>
                 <div class="contact-info">
                     {% if personal.phone %}
                     <div class="contact-item">📱 {{ personal.phone }}</div>
@@ -273,22 +276,71 @@
             </div>
         </div>
 
-        <!-- 求职意向 & 技能 -->
+        <!-- 教育经历 -->
         <div class="card">
-            <div class="section-title">✨ 技能 & 目标</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
-                <div>
-                    <div class="item-subtitle" style="margin-bottom: 10px;">🎯 求职意向</div>
-                    <p>{{ job_content['求职意向'] }}</p>
-                </div>
-                <div>
-                    <div class="item-subtitle" style="margin-bottom: 10px;">🛠️ 技术栈</div>
-                    <div class="skills-container">
-                        {{ job_content['掌握技能'] | safe }}
+            <div class="section-title">🎓 教育背景</div>
+            {% for edu in personal.education %}
+            <div class="item">
+                <div class="item-header">
+                    <div>
+                        <span class="item-title">{{ edu.institution }}</span>
+                        <span style="margin: 0 8px; color: #ccc;">|</span>
+                        <span class="item-subtitle">{{ edu.degree }}</span>
                     </div>
+                    <span class="item-date">{{ edu.time_period }}</span>
                 </div>
+                
+                {% set courses_list = job_content['主修课程'] %}
+                {% if courses_list is iterable and not courses_list is string %}
+                    {% set courses = courses_list[loop.index0] %}
+                {% else %}
+                    {% set courses = job_content['主修课程'] if loop.first else '' %}
+                {% endif %}
+
+                {% if courses %}
+                <div class="item-desc" style="margin-top: 5px;">
+                    <strong>📚 主修课程：</strong> {{ courses }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 自我评价 -->
+        <div class="card">
+            <div class="section-title">🌟 自我评价</div>
+            <div class="item-desc">
+                {{ job_content['自我评价'] | safe }}
             </div>
         </div>
+
+        <!-- 技能 -->
+        <div class="card">
+            <div class="section-title">🛠️ 技术栈</div>
+            <div class="skills-container">
+                {{ job_content['掌握技能'] | safe }}
+            </div>
+        </div>
+
+        <!-- 证书奖项 -->
+        {% if personal.certificates %}
+        <div class="card">
+            <div class="section-title">🏆 证书奖项</div>
+            {% for cert in personal.certificates %}
+            <div class="item">
+                <div class="item-header">
+                    <span class="item-title">{{ cert.name }}</span>
+                    <span class="item-date">{{ cert.date }}</span>
+                </div>
+                {% if cert.score %}
+                <div class="item-desc">
+                    {{ cert.score }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
 
         <!-- 工作经历 -->
         {% if work_experiences %}
@@ -334,36 +386,6 @@
             {% endfor %}
         </div>
         {% endif %}
-
-        <!-- 教育经历 -->
-        <div class="card">
-            <div class="section-title">🎓 教育背景</div>
-            {% for edu in personal.education %}
-            <div class="item">
-                <div class="item-header">
-                    <div>
-                        <span class="item-title">{{ edu.institution }}</span>
-                        <span style="margin: 0 8px; color: #ccc;">|</span>
-                        <span class="item-subtitle">{{ edu.degree }}</span>
-                    </div>
-                    <span class="item-date">{{ edu.time_period }}</span>
-                </div>
-                {% if job_content['主修课程'] and loop.first %}
-                <div class="item-desc" style="margin-top: 5px;">
-                    <strong>📚 主修课程：</strong> {{ job_content['主修课程'] }}
-                </div>
-                {% endif %}
-            </div>
-            {% endfor %}
-        </div>
-
-        <!-- 自我评价 -->
-        <div class="card">
-            <div class="section-title">🌟 自我评价</div>
-            <div class="item-desc">
-                {{ job_content['自我评价'] | safe }}
-            </div>
-        </div>
     </div>
 </body>
 </html>
