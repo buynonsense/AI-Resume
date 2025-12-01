@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ personal.name }} - 简历</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6c5ce7; /* Soft Purple */
+            --secondary-color: #a29bfe;
+            --accent-color: #fd79a8; /* Soft Pink */
+            --bg-color: #dfe6e9;
+            --card-bg: #ffffff;
+            --text-main: #2d3436;
+            --text-light: #636e72;
+            --border-radius: 20px;
+            --shadow: 0 10px 20px rgba(0,0,0,0.05), 0 6px 6px rgba(0,0,0,0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 40px;
+            -webkit-print-color-adjust: exact;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        /* 通用卡片样式 */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        /* 头部卡片 */
+        .header-card {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        }
+
+        .photo-container {
+            flex-shrink: 0;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            padding: 5px;
+            background: white;
+            box-shadow: 0 8px 16px rgba(108, 92, 231, 0.2);
+            border: 3px solid var(--secondary-color);
+        }
+
+        .photo {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: #eee;
+        }
+
+        .header-info h1 {
+            font-family: 'Nunito', sans-serif;
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            font-size: 0.95rem;
+            color: var(--text-light);
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f2f6;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+
+        /* 章节标题 */
+        .section-title {
+            font-family: 'Nunito', sans-serif;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            background: rgba(108, 92, 231, 0.1);
+            padding: 8px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        /* 内容列表 */
+        .item {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px dashed #f1f2f6;
+        }
+
+        .item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+        }
+
+        .item-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .item-subtitle {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .item-date {
+            font-family: 'Nunito', sans-serif;
+            background: var(--accent-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .item-desc {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+        
+        .item-desc ul {
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+        
+        .item-desc li {
+            margin-bottom: 4px;
+        }
+
+        /* 技能标签 */
+        .skills-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .skill-item {
+            background: white;
+            border: 2px solid var(--secondary-color);
+            color: var(--primary-color);
+            padding: 6px 16px;
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 6px rgba(108, 92, 231, 0.1);
+        }
+
+        /* 链接样式 */
+        a {
+            color: var(--primary-color);
+            text-decoration: none;
+            border-bottom: 1px dashed var(--primary-color);
+            transition: all 0.2s;
+        }
+
+        a:hover {
+            background: rgba(108, 92, 231, 0.1);
+            border-bottom-style: solid;
+        }
+
+        /* 打印样式 */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .container {
+                width: 100%;
+                max-width: none;
+                gap: 15px;
+            }
+            .card {
+                box-shadow: none;
+                border: 1px solid #eee;
+                break-inside: avoid;
+                padding: 20px;
+            }
+            .section-title {
+                background: #f0f0f0 !important;
+                color: #333 !important;
+                -webkit-print-color-adjust: exact;
+            }
+            .item-date {
+                background: #eee !important;
+                color: #333 !important;
+                border: 1px solid #ddd;
+            }
+            .contact-item {
+                border: 1px solid #ddd;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部信息 -->
+        <div class="card header-card">
+            {% if photo_path %}
+            <div class="photo-container">
+                <img src="{{ photo_path }}" alt="Photo" class="photo">
+            </div>
+            {% endif %}
+            <div class="header-info">
+                <h1>{{ personal.name }}</h1>
+                <div class="contact-info">
+                    {% if personal.phone %}
+                    <div class="contact-item">📱 {{ personal.phone }}</div>
+                    {% endif %}
+                    {% if personal.email %}
+                    <div class="contact-item">📧 {{ personal.email }}</div>
+                    {% endif %}
+                    {% if personal.education_level %}
+                    <div class="contact-item">🎓 {{ personal.education_level }}</div>
+                    {% endif %}
+                    {% if personal.birthday %}
+                    <div class="contact-item">🎂 {{ personal.birthday }}</div>
+                    {% endif %}
+                    {% if personal.github_url %}
+                    <div class="contact-item">💻 <a href="{{ personal.github_url }}">GitHub</a></div>
+                    {% endif %}
+                    {% if personal.blog_url %}
+                    <div class="contact-item">📝 <a href="{{ personal.blog_url }}">Blog</a></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 求职意向 & 技能 -->
+        <div class="card">
+            <div class="section-title">✨ 技能 & 目标</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <div>
+                    <div class="item-subtitle" style="margin-bottom: 10px;">🎯 求职意向</div>
+                    <p>{{ job_content['求职意向'] }}</p>
+                </div>
+                <div>
+                    <div class="item-subtitle" style="margin-bottom: 10px;">🛠️ 技术栈</div>
+                    <div class="skills-container">
+                        {{ job_content['掌握技能'] | safe }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 工作经历 -->
+        {% if work_experiences %}
+        <div class="card">
+            <div class="section-title">🏢 工作经历</div>
+            {% for work in work_experiences %}
+            <div class="item">
+                <div class="item-header">
+                    <div>
+                        <span class="item-title">{{ work.company }}</span>
+                        <span style="margin: 0 8px; color: #ccc;">|</span>
+                        <span class="item-subtitle">{{ work.role }}</span>
+                    </div>
+                    <span class="item-date">{{ work.time_period }}</span>
+                </div>
+                <div class="item-desc">
+                    {{ work.description | safe }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- 项目经历 -->
+        {% if projects %}
+        <div class="card">
+            <div class="section-title">🚀 项目经验</div>
+            {% for project in projects %}
+            <div class="item">
+                <div class="item-header">
+                    <div>
+                        <span class="item-title">{{ project.name }}</span>
+                        {% if project.url %}
+                        <a href="{{ project.url }}" style="font-size: 0.8rem; margin-left: 10px;">🔗 项目链接</a>
+                        {% endif %}
+                    </div>
+                    <span class="item-date">{{ project.time_period }}</span>
+                </div>
+                <div class="item-desc">
+                    {{ project.description | safe }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- 教育经历 -->
+        <div class="card">
+            <div class="section-title">🎓 教育背景</div>
+            {% for edu in personal.education %}
+            <div class="item">
+                <div class="item-header">
+                    <div>
+                        <span class="item-title">{{ edu.institution }}</span>
+                        <span style="margin: 0 8px; color: #ccc;">|</span>
+                        <span class="item-subtitle">{{ edu.degree }}</span>
+                    </div>
+                    <span class="item-date">{{ edu.time_period }}</span>
+                </div>
+                {% if job_content['主修课程'] and loop.first %}
+                <div class="item-desc" style="margin-top: 5px;">
+                    <strong>📚 主修课程：</strong> {{ job_content['主修课程'] }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 自我评价 -->
+        <div class="card">
+            <div class="section-title">🌟 自我评价</div>
+            <div class="item-desc">
+                {{ job_content['自我评价'] | safe }}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

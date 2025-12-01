@@ -56,7 +56,8 @@ class ResumeGenerator:
             'modern': 'templates/resume_template.html',
             'geek': 'templates/resume_geek.html',
             'swiss': 'templates/resume_swiss.html',
-            'timeline': 'templates/resume_timeline.html'
+            'timeline': 'templates/resume_timeline.html',
+            'bubble': 'templates/resume_bubble.html'
         }
         
         # 获取模板路径，默认为 modern

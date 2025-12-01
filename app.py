@@ -59,7 +59,8 @@ template_options = {
     "modern": "经典商务 (Modern Professional)",
     "geek": "极客暗黑 (Cyberpunk Geek)",
     "swiss": "瑞士极简 (Swiss Design)",
-    "timeline": "创意时间轴 (Creative Timeline)"
+    "timeline": "创意时间轴 (Creative Timeline)",
+    "bubble": "灵动气泡 (Soft Bubble)"
 }
 selected_template_key = st.sidebar.selectbox(
     "选择模板",
@@ -110,6 +111,18 @@ preview_styles = {
                 <div style='font-size: 10px;'>初级工程师</div>
             </div>
             <div style='font-size: 10px; margin-top: 8px; color: #666;'>• 强调时间线<br>• 适合经历丰富者</div>
+        </div>
+    """,
+    "bubble": """
+        <div style='background: #dfe6e9; color: #2d3436; padding: 10px; font-family: "Open Sans", sans-serif; border-radius: 10px;'>
+            <div style='background: white; padding: 8px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 8px;'>
+                <div style='font-size: 14px; font-weight: 800; color: #6c5ce7;'>张三</div>
+                <div style='font-size: 10px; color: #636e72;'>UI设计师</div>
+            </div>
+            <div style='background: white; padding: 8px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);'>
+                <span style='background: #a29bfe; color: white; padding: 2px 6px; border-radius: 8px; font-size: 8px;'>SKILL</span>
+                <div style='font-size: 10px; margin-top: 4px;'>• 气泡卡片风格<br>• 柔和配色 / 圆角</div>
+            </div>
         </div>
     """
 }
